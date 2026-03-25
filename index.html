@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Planora — AI Personal Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#0b0d14;
+  --bg1:#11131e;
+  --bg2:#181b28;
+  --bg3:#1e2235;
+  --t1:#f0f2ff;
+  --t2:#8b90b0;
+  --t3:#444868;
+  --a1:#5b7fff;
+  --a2:#00c9a7;
+  --a3:#ff6b6b;
+  --a4:#ffd166;
+  --a5:#c084fc;
+  --bd:rgba(255,255,255,0.07);
+  --bd2:rgba(255,255,255,0.13);
+  --r:12px;--rl:18px;
+  --sh:0 4px 24px rgba(0,0,0,0.4);
+}
+body.light{
+  --bg:#f0f2ff;--bg1:#e8eaf5;--bg2:#ffffff;--bg3:#f4f5fd;
+  --t1:#0b0d14;--t2:#4a5080;--t3:#9aa0c0;
+  --bd:rgba(0,0,0,0.07);--bd2:rgba(0,0,0,0.14);
+  --sh:0 4px 20px rgba(0,0,0,0.08);
+}
+
+html,body{height:100%;font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--t1);overflow-x:hidden;transition:background .3s,color .3s}
+
+/* ─── LAYOUT ─── */
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* ─── SIDEBAR ─── */
+.sidebar{
+  width:220px;flex-shrink:0;
+  background:var(--bg1);border-right:1px solid var(--bd);
+  display:flex;flex-direction:column;
+  overflow-y:auto;z-index:200;
+  transition:transform .3s cubic-bezier(.4,0,.2,1),background .3s;
+}
+.sidebar-logo{
+  padding:20px 16px 14px;
+  border-bottom:1px solid var(--bd);
+  display:flex;align-items:center;gap:10px;flex-shrink:0;
+}
+.logo-svg{width:34px;height:34px;flex-shrink:0}
+.logo-name{font-size:18px;font-weight:800;letter-spacing:-.5px;
+  background:linear-gradient(135deg,var(--a1),var(--a2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.logo-tag{font-family:'JetBrains Mono',monospace;font-size:8.5px;color:var(--t3);letter-spacing:1px;margin-top:1px}
+
+.nav{flex:1;padding:10px 8px}
+.nav-section{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.5px;color:var(--t3);padding:10px 10px 4px;text-transform:uppercase}
+.nav-item{
+  display:flex;align-items:center;gap:9px;
+  padding:9px 11px;border-radius:var(--r);
+  font-size:13.5px;font-weight:500;color:var(--t2);
+  cursor:pointer;transition:all .18s;margin:1px 0;
+}
+.nav-item:hover{background:var(--bg2);color:var(--t1)}
+.nav-item.active{
+  background:linear-gradient(135deg,rgba(91,127,255,.16),rgba(0,201,167,.08));
+  color:var(--t1);border:1px solid rgba(91,127,255,.22);
+}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;stroke:currentColor}
+.nav-badge{margin-left:auto;background:var(--a3);color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:20px;font-family:'JetBrains Mono',monospace}
+
+.sidebar-footer{padding:14px 12px;border-top:1px solid var(--bd);flex-shrink:0}
+.xp-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.xp-level{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--a1);background:rgba(91,127,255,.12);padding:2px 8px;border-radius:20px}
+.xp-val{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t3)}
+.xp-track{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-bottom:12px}
+.xp-fill{height:100%;background:linear-gradient(90deg,var(--a1),var(--a2));border-radius:2px;transition:width .6s ease}
+.theme-row{display:flex;align-items:center;justify-content:space-between}
+.theme-label{font-size:12px;color:var(--t2);display:flex;align-items:center;gap:6px}
+.theme-label svg{width:14px;height:14px;stroke:currentColor}
+.toggle{width:40px;height:20px;background:var(--bg3);border-radius:10px;border:1px solid var(--bd2);position:relative;cursor:pointer;transition:background .25s;flex-shrink:0}
+.toggle.on{background:var(--a1)}
+.toggle-knob{width:14px;height:14px;background:#fff;border-radius:50%;position:absolute;top:2px;left:2px;transition:transform .22s;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.toggle.on .toggle-knob{transform:translateX(20px)}
+
+/* ─── MOBILE TOPBAR ─── */
+.mobile-topbar{
+  display:none;height:56px;
+  background:var(--bg1);border-bottom:1px solid var(--bd);
+  align-items:center;padding:0 16px;gap:12px;
+  position:sticky;top:0;z-index:300;flex-shrink:0;
+}
+.hamburger{width:36px;height:36px;border-radius:9px;border:1px solid var(--bd2);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.hamburger svg{width:18px;height:18px;stroke:var(--t1)}
+.mobile-logo{font-size:17px;font-weight:800;background:linear-gradient(135deg,var(--a1),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.mobile-topbar .btn-add{margin-left:auto}
+
+/* overlay for mobile sidebar */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:199;backdrop-filter:blur(3px)}
+.overlay.show{display:block}
+
+/* ─── MAIN ─── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{
+  height:58px;background:var(--bg1);border-bottom:1px solid var(--bd);
+  display:flex;align-items:center;padding:0 22px;gap:12px;flex-shrink:0;
+  transition:background .3s;
+}
+.topbar-left{flex:1}
+.topbar-left h2{font-size:15px;font-weight:700}
+.topbar-left p{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--t3);margin-top:2px}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--a1),var(--a2));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#fff;cursor:pointer;flex-shrink:0}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:var(--r);border:1px solid var(--bd2);background:transparent;color:var(--t1);font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .18s;white-space:nowrap}
+.btn:hover{background:var(--bg2)}
+.btn svg{width:14px;height:14px;stroke:currentColor;flex-shrink:0}
+.btn-primary{background:linear-gradient(135deg,var(--a1),#6a5fff);border-color:transparent;color:#fff;box-shadow:0 2px 14px rgba(91,127,255,.35)}
+.btn-primary:hover{box-shadow:0 4px 22px rgba(91,127,255,.55);transform:translateY(-1px)}
+
+/* ─── CONTENT ─── */
+.content{flex:1;overflow-y:auto;padding:20px}
+.page{display:none}
+.page.active{display:block;animation:pgIn .22s ease}
+@keyframes pgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+.page-title{font-size:22px;font-weight:800;letter-spacing:-.4px;margin-bottom:4px}
+.page-sub{font-size:13px;color:var(--t2);margin-bottom:20px}
+
+/* ─── STAT CARDS ─── */
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px}
+@media(min-width:900px){.stats-grid{grid-template-columns:repeat(4,1fr)}}
+.stat-card{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rl);padding:16px;transition:all .18s;cursor:default}
+.stat-card:hover{border-color:var(--bd2);transform:translateY(-1px);box-shadow:var(--sh)}
+.stat-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.stat-icon svg{width:17px;height:17px;stroke:currentColor}
+.stat-num{font-size:28px;font-weight:800;line-height:1;margin-bottom:2px}
+.stat-label{font-size:12px;color:var(--t2);font-weight:500}
+.stat-chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;margin-top:7px}
+.chip-up{background:rgba(0,201,167,.12);color:var(--a2)}
+.chip-dn{background:rgba(255,107,107,.12);color:var(--a3)}
+
+/* ─── DASH GRID ─── */
+.dash-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:20px}
+@media(min-width:900px){.dash-grid{grid-template-columns:1.6fr 1fr}}
+
+.panel{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rl);padding:18px}
+.panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.panel-title{font-size:14px;font-weight:700}
+.panel-link{font-size:12px;color:var(--a1);cursor:pointer;font-weight:600}
+.panel-link:hover{color:var(--a2)}
+
+/* ─── TASK ITEMS (dashboard) ─── */
+.task-row{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.task-row:last-child{border:none}
+.check-btn{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--bd2);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .18s;background:transparent}
+.check-btn:hover{border-color:var(--a2)}
+.check-btn.done{background:var(--a2);border-color:var(--a2)}
+.check-btn svg{width:10px;height:10px;stroke:#fff;opacity:0;transition:opacity .15s}
+.check-btn.done svg{opacity:1}
+.task-row-info{flex:1;min-width:0}
+.task-row-title{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task-row-title.done{text-decoration:line-through;color:var(--t3)}
+.task-row-meta{display:flex;align-items:center;gap:6px;margin-top:3px;flex-wrap:wrap}
+.tag{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;letter-spacing:.3px}
+.tag-high{background:rgba(255,107,107,.13);color:var(--a3)}
+.tag-med{background:rgba(255,209,102,.13);color:var(--a4)}
+.tag-low{background:rgba(0,201,167,.13);color:var(--a2)}
+.tag-urgent{background:rgba(255,107,107,.22);color:var(--a3)}
+.tag-date{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t3);display:flex;align-items:center;gap:3px}
+.tag-date svg{width:9px;height:9px;stroke:currentColor}
+.xp-chip{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--a4);background:rgba(255,209,102,.1);padding:2px 7px;border-radius:20px;font-weight:700}
+
+/* ─── STREAK + RING ─── */
+.streak-mini{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,rgba(255,107,107,.1),rgba(255,209,102,.06));border:1px solid rgba(255,107,107,.18);border-radius:var(--rl);padding:14px 16px;margin-bottom:12px}
+.streak-icon{width:42px;height:42px;background:linear-gradient(135deg,#ff6b6b,#ffd166);border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.streak-icon svg{width:22px;height:22px;stroke:#fff}
+.streak-num{font-size:30px;font-weight:800;color:var(--a3);line-height:1}
+.streak-sub{font-size:11px;color:var(--t2);margin-top:2px}
+.ring-wrap{display:flex;flex-direction:column;align-items:center}
+.week-dots{display:flex;gap:5px;justify-content:center;margin-top:10px}
+.wd{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;background:var(--bg3);color:var(--t3);border:1px solid var(--bd)}
+.wd.done{background:var(--a2);color:#07080d;border-color:transparent}
+.wd.today{border-color:var(--a1);color:var(--a1)}
+
+/* ─── TASKS PAGE ─── */
+.filter-bar{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.search-wrap{flex:1;min-width:160px;display:flex;align-items:center;gap:7px;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r);padding:8px 12px}
+.search-wrap svg{width:14px;height:14px;stroke:var(--t3);flex-shrink:0}
+.search-wrap input{background:none;border:none;outline:none;color:var(--t1);font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;width:100%}
+.search-wrap input::placeholder{color:var(--t3)}
+.filter-btn{padding:7px 12px;border-radius:var(--r);border:1px solid var(--bd);background:transparent;color:var(--t2);font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .18s;white-space:nowrap}
+.filter-btn.active,.filter-btn:hover{background:rgba(91,127,255,.12);border-color:rgba(91,127,255,.3);color:var(--a1)}
+
+.task-card{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rl);padding:14px 16px;margin-bottom:10px;display:flex;align-items:flex-start;gap:11px;transition:all .18s}
+.task-card:hover{border-color:var(--bd2);box-shadow:var(--sh)}
+.task-card.overdue-card{border-left:2.5px solid var(--a3)}
+.task-card.done-card{opacity:.55}
+.prio-line{width:3px;border-radius:2px;align-self:stretch;flex-shrink:0}
+.p-h{background:var(--a3)}.p-m{background:var(--a4)}.p-l{background:var(--a2)}.p-u{background:var(--a3)}
+.task-card-body{flex:1;min-width:0}
+.task-card-title{font-size:14px;font-weight:600;margin-bottom:4px}
+.task-card-title.done{text-decoration:line-through;color:var(--t3)}
+.task-card-desc{font-size:12px;color:var(--t2);margin-bottom:8px;line-height:1.5}
+.task-card-footer{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.task-card-actions{display:flex;gap:6px;flex-shrink:0}
+.icon-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--bd);background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .18s}
+.icon-btn svg{width:13px;height:13px;stroke:currentColor}
+.icon-btn:hover{background:var(--bg3);border-color:var(--bd2)}
+.icon-btn.del:hover{background:rgba(255,107,107,.12);border-color:var(--a3);color:var(--a3)}
+.icon-btn.ok:hover{background:rgba(0,201,167,.12);border-color:var(--a2);color:var(--a2)}
+
+/* ─── AI CHAT ─── */
+.ai-wrap{display:flex;flex-direction:column;height:calc(100vh - 130px)}
+@media(max-width:600px){.ai-wrap{height:calc(100vh - 110px)}}
+.ai-header-card{background:linear-gradient(135deg,rgba(91,127,255,.1),rgba(0,201,167,.06));border:1px solid rgba(91,127,255,.2);border-radius:var(--rl);padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.ai-orb{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--a1),var(--a2));display:flex;align-items:center;justify-content:center;flex-shrink:0;animation:orbPulse 2.5s infinite}
+@keyframes orbPulse{0%,100%{box-shadow:0 0 0 0 rgba(91,127,255,.4)}50%{box-shadow:0 0 0 8px rgba(91,127,255,0)}}
+.ai-orb svg{width:20px;height:20px;stroke:#fff}
+.ai-header-info{flex:1}
+.ai-name-row{display:flex;align-items:center;gap:8px}
+.ai-name{font-size:14px;font-weight:700}
+.ai-status{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--a2);background:rgba(0,201,167,.1);padding:2px 8px;border-radius:20px}
+.ai-desc{font-size:11px;color:var(--t2);margin-top:3px}
+
+.chat-messages{flex:1;overflow-y:auto;padding:4px 2px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.chat-msg{display:flex;align-items:flex-start;gap:10px;animation:pgIn .2s ease}
+.chat-msg.user{flex-direction:row-reverse}
+.chat-avatar{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.chat-avatar.ai-av{background:linear-gradient(135deg,var(--a1),var(--a2))}
+.chat-avatar.ai-av svg{width:14px;height:14px;stroke:#fff}
+.chat-avatar.user-av{background:linear-gradient(135deg,var(--a5),var(--a1));color:#fff}
+.chat-bubble{max-width:85%;padding:11px 14px;border-radius:14px;font-size:13px;line-height:1.65;font-weight:400}
+.chat-bubble.ai-bubble{background:var(--bg2);border:1px solid var(--bd);border-top-left-radius:4px;color:var(--t1)}
+.chat-bubble.user-bubble{background:linear-gradient(135deg,var(--a1),#6a5fff);color:#fff;border-top-right-radius:4px}
+.chat-bubble.typing{min-width:60px;display:flex;align-items:center;justify-content:center;gap:5px;padding:14px 16px}
+.typing-dot{width:7px;height:7px;border-radius:50%;background:var(--t2);animation:tDot 1.2s infinite}
+.typing-dot:nth-child(2){animation-delay:.2s;background:var(--a1)}
+.typing-dot:nth-child(3){animation-delay:.4s;background:var(--a2)}
+@keyframes tDot{0%,100%{transform:scale(1);opacity:.4}50%{transform:scale(1.5);opacity:1}}
+
+.quick-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;flex-shrink:0}
+.chip{padding:7px 13px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid rgba(91,127,255,.25);background:rgba(91,127,255,.07);color:var(--a1);cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.chip svg{width:12px;height:12px;stroke:currentColor}
+.chip:hover{background:rgba(91,127,255,.18);transform:translateY(-1px)}
+
+.chat-input-row{display:flex;gap:8px;margin-top:10px;flex-shrink:0}
+.chat-input{flex:1;background:var(--bg2);border:1px solid var(--bd2);border-radius:var(--r);color:var(--t1);font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;padding:10px 14px;outline:none;transition:border-color .2s}
+.chat-input:focus{border-color:var(--a1)}
+.chat-input::placeholder{color:var(--t3)}
+
+/* ─── FOCUS TIMER ─── */
+.focus-grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:700px){.focus-grid{grid-template-columns:1fr 1fr}}
+.timer-card{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rl);padding:22px;text-align:center}
+.timer-state{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--a1);margin-bottom:14px;text-transform:uppercase}
+.timer-ring{position:relative;width:140px;height:140px;margin:0 auto 16px}
+.timer-ring svg{transform:rotate(-90deg)}
+.timer-track{fill:none;stroke:var(--bg3);stroke-width:9}
+.timer-prog{fill:none;stroke:url(#tg);stroke-width:9;stroke-linecap:round;stroke-dasharray:339.3;transition:stroke-dashoffset 1s linear}
+.timer-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.timer-time{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:700;letter-spacing:2px;line-height:1}
+.timer-mode{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t3);margin-top:3px;letter-spacing:1px}
+.timer-presets{display:flex;gap:7px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+.preset-btn{padding:6px 14px;border-radius:20px;border:1px solid var(--bd2);background:transparent;color:var(--t2);font-family:'JetBrains Mono',monospace;font-size:11px;cursor:pointer;transition:all .18s;font-weight:600}
+.preset-btn:hover,.preset-btn.sel{background:rgba(91,127,255,.15);border-color:rgba(91,127,255,.4);color:var(--a1)}
+.timer-controls{display:flex;gap:8px;justify-content:center}
+
+/* ─── HABITS ─── */
+.habit-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--bd)}
+.habit-row:last-child{border:none}
+.habit-name{flex:1;font-size:13px;font-weight:500;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.habit-dots{display:flex;gap:4px;flex-shrink:0}
+.hdot{width:20px;height:20px;border-radius:5px;background:var(--bg3);border:1px solid var(--bd);cursor:pointer;transition:all .15s}
+.hdot.done{background:var(--a2);border-color:transparent}
+.hdot:hover{border-color:var(--a2)}
+.h-streak{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--a4);background:rgba(255,209,102,.1);padding:2px 7px;border-radius:20px;flex-shrink:0;font-weight:700}
+
+/* ─── CALENDAR ─── */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.cal-month{font-size:16px;font-weight:700}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-day-header{text-align:center;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t3);padding:5px 0;text-transform:uppercase}
+.cal-day{min-height:48px;background:var(--bg3);border:1px solid var(--bd);border-radius:8px;padding:5px;cursor:pointer;transition:all .15s}
+.cal-day:hover{border-color:var(--bd2);background:var(--bg2)}
+.cal-day.today{border-color:var(--a1);background:rgba(91,127,255,.07)}
+.cal-day.other{opacity:.3}
+.cal-day-num{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;margin-bottom:2px}
+.cal-dot{width:5px;height:5px;border-radius:50%;background:var(--a1);display:inline-block;margin:1px}
+
+/* ─── REWARDS ─── */
+.badges-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+@media(min-width:600px){.badges-grid{grid-template-columns:repeat(3,1fr)}}
+.badge-card{background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r);padding:14px 10px;text-align:center;transition:all .18s}
+.badge-card:hover{transform:translateY(-2px);box-shadow:var(--sh)}
+.badge-card.earned{border-color:rgba(255,209,102,.35);background:rgba(255,209,102,.04)}
+.badge-card.locked{opacity:.35;filter:grayscale(1)}
+.badge-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px}
+.badge-icon svg{width:22px;height:22px;stroke:currentColor}
+.badge-name{font-size:12px;font-weight:700;margin-bottom:2px}
+.badge-desc{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t3)}
+
+/* ─── BATTLE MODE ─── */
+.battle-wrap{background:linear-gradient(135deg,rgba(255,107,107,.09),rgba(192,132,252,.06));border:1px solid rgba(255,107,107,.2);border-radius:var(--rl);padding:18px;margin-bottom:16px}
+.battle-timer{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--a3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:12px}
+.battle-vs{display:flex;align-items:center;gap:12px}
+.battle-player{flex:1;background:var(--bg2);border-radius:var(--rl);padding:12px;text-align:center;border:1px solid var(--bd)}
+.battle-player-name{font-size:12px;font-weight:700;margin-bottom:4px}
+.battle-score{font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--a1)}
+.battle-score.opp{color:var(--a5)}
+.battle-score-label{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t3);margin-top:2px}
+.vs-circle{width:36px;height:36px;border-radius:50%;background:rgba(255,107,107,.15);border:1.5px solid rgba(255,107,107,.3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--a3);flex-shrink:0}
+.battle-progress{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-top:12px}
+.battle-fill{height:100%;background:linear-gradient(90deg,var(--a1),var(--a5));border-radius:3px;transition:width .5s}
+.leaderboard-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.leaderboard-row:last-child{border:none}
+.lb-rank{font-size:16px;font-weight:800;width:22px;flex-shrink:0}
+.lb-name{flex:1;font-size:13px;font-weight:600}
+.lb-sub{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--t3)}
+.lb-xp{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;color:var(--a4)}
+
+/* ─── ANALYTICS ─── */
+.chart-wrap{position:relative;width:100%;height:200px;margin-top:10px}
+.analytics-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:14px}
+@media(min-width:700px){.analytics-grid{grid-template-columns:1fr 1fr}}
+
+/* ─── NOTIFICATIONS ─── */
+.notif-row{display:flex;align-items:flex-start;gap:11px;padding:13px 0;border-bottom:1px solid var(--bd)}
+.notif-row:last-child{border:none}
+.notif-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.notif-icon svg{width:16px;height:16px;stroke:currentColor}
+.notif-body{flex:1}
+.notif-title{font-size:13px;font-weight:600;margin-bottom:2px}
+.notif-sub{font-size:11px;color:var(--t2);line-height:1.5}
+.notif-time{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t3);flex-shrink:0;margin-top:2px}
+
+/* ─── SETTINGS ─── */
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--bd)}
+.settings-row:last-child{border:none}
+.settings-info .st{font-size:13px;font-weight:600}
+.settings-info .ss{font-size:11px;color:var(--t2);margin-top:2px}
+.input-row{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:600px){.input-row{grid-template-columns:1fr 1fr}}
+.form-group{margin-bottom:14px}
+.form-label{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:5px}
+.form-input,.form-select{width:100%;background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r);color:var(--t1);font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;padding:9px 12px;outline:none;transition:border-color .2s}
+.form-input:focus,.form-select:focus{border-color:var(--a1)}
+.form-select option{background:var(--bg2)}
+
+/* ─── MODAL ─── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:1000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .2s;padding:16px}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal-box{background:var(--bg2);border:1px solid var(--bd2);border-radius:var(--rl);padding:24px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;transform:scale(.95) translateY(8px);transition:transform .2s}
+.modal-overlay.open .modal-box{transform:scale(1) translateY(0)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.modal-title{font-size:17px;font-weight:800}
+.modal-close{cursor:pointer;width:28px;height:28px;border-radius:7px;border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;color:var(--t2);transition:all .18s}
+.modal-close:hover{background:var(--bg3);color:var(--t1)}
+.modal-close svg{width:13px;height:13px;stroke:currentColor}
+
+/* ─── CELEBRATION ─── */
+.celebration{position:fixed;inset:0;pointer-events:none;z-index:9999;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .3s;padding:16px}
+.celebration.show{opacity:1}
+.cel-card{background:var(--bg2);border:1.5px solid var(--a2);border-radius:var(--rl);padding:24px 32px;text-align:center;box-shadow:0 0 50px rgba(0,201,167,.25);transform:scale(.85);transition:transform .3s}
+.celebration.show .cel-card{transform:scale(1)}
+.cel-icon{width:52px;height:52px;background:linear-gradient(135deg,var(--a1),var(--a2));border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.cel-icon svg{width:26px;height:26px;stroke:#fff}
+.cel-title{font-size:18px;font-weight:800;margin-bottom:4px}
+.cel-sub{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--a2);letter-spacing:1px}
+.confetti-wrap{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.cf{position:absolute;width:7px;height:7px;border-radius:1px;animation:cfFall 3s ease-in forwards}
+@keyframes cfFall{0%{opacity:1;transform:translate(0,-10px) rotate(0)}100%{opacity:0;transform:translate(var(--dx),100vh) rotate(720deg)}}
+
+/* ─── TOAST ─── */
+.toast-container{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:9998}
+.toast{background:var(--bg2);border:1px solid var(--bd2);border-radius:var(--r);padding:10px 16px;font-size:13px;font-weight:600;box-shadow:var(--sh);display:flex;align-items:center;gap:8px;animation:pgIn .3s ease;max-width:280px}
+.toast svg{width:14px;height:14px;stroke:var(--a2);flex-shrink:0}
+
+/* ─── MOBILE NAV ─── */
+.mobile-nav{
+  display:none;position:fixed;bottom:0;left:0;right:0;
+  background:var(--bg1);border-top:1px solid var(--bd);
+  padding:8px 4px 12px;z-index:300;
+  grid-template-columns:repeat(5,1fr);
+}
+.mnav-item{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;border-radius:var(--r);cursor:pointer;transition:all .18s;color:var(--t3)}
+.mnav-item.active{color:var(--a1)}
+.mnav-item svg{width:20px;height:20px;stroke:currentColor}
+.mnav-item span{font-size:9px;font-weight:600}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:2px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ─── MOBILE OVERRIDES ─── */
+@media(max-width:768px){
+  .sidebar{position:fixed;top:0;left:0;bottom:0;z-index:250;transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .mobile-topbar{display:flex}
+  .topbar{display:none}
+  .mobile-nav{display:grid}
+  .content{padding:14px 14px 80px}
+  .page-title{font-size:19px}
+  .ai-wrap{height:calc(100vh - 200px)}
+  .chat-bubble{max-width:92%}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ══ OVERLAY (mobile) ══ -->
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <!-- PLANORA SVG LOGO -->
+    <svg class="logo-svg" viewBox="0 0 34 34" fill="none">
+      <defs>
+        <linearGradient id="lg1" x1="0" y1="0" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#5b7fff"/>
+          <stop offset="100%" stop-color="#00c9a7"/>
+        </linearGradient>
+      </defs>
+      <rect width="34" height="34" rx="9" fill="url(#lg1)" opacity=".15"/>
+      <rect x="1" y="1" width="32" height="32" rx="8.5" stroke="url(#lg1)" stroke-width="1"/>
+      <!-- P letterform stylized -->
+      <path d="M9 24V10h8a5 5 0 0 1 0 10H9" stroke="url(#lg1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="24" cy="22" r="3" fill="url(#lg1)" opacity=".8"/>
+    </svg>
+    <div>
+      <div class="logo-name">Planora</div>
+      <div class="logo-tag">AI Planner v2</div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-section">Main</div>
+    <div class="nav-item active" onclick="goTo('dashboard',this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke-width="1.6" stroke-linecap="round"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="goTo('tasks',this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h12M2 8h8M2 12h5"/></svg>
+      My Tasks
+      <span class="nav-badge" id="nb">3</span>
+    </div>
+    <div class="nav-item" onclick="goTo('ai',this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.22 3.22l1.41 1.41M11.37 11.37l1.41 1.41M3.22 12.78l1.41-1.41M11.37 4.63l1.41-1.41"/></svg>
+      AI Assistant
+    </div>
+    <div class="nav-item" onclick="goTo('focus',this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 5v3l2 2"/></svg>
+      Focus Timer
+    </div>
+    <div class="nav-item" onclick="goTo('habits',this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M3 8l3 3 7-7"/><circle cx="8" cy="8" r="6.5"/></svg>
+      Habits
+    </div>
+    <div class="nav-item" onclick="goTo('calendar',this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke-width="1.6" stroke-linecap="round"><rect x="1" y="2" width="14" height="13" rx="2"/><path d="M1 6h14M5 1v2M11 1v2"/></svg>
+      Calendar
+    </div>
+    <div class="nav-section">Progress</div>
+    <div class="nav-item" onclick="goTo('analytics',this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M1 12 5 7l3 3 3-4 4 2"/></svg>
+      Analytics
+    </div>
+    <div class="nav-item" onclick="goTo('rewards',this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M8 1l1.8 3.6L14 5.3l-3 2.9.7 4.1L8 10.4l-2.7 1.9.7-4.1-3-2.9 4.2-.7z"/></svg>
+      Rewards
+    </div>
+    <div class="nav-item" onclick="goTo('battle',this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M2 14l3-3M14 2l-3 3M8 4l4 4M7 9l-5 5"/></svg>
+      Battle Mode
+    </div>
+    <div class="nav-section">Account</div>
+    <div class="nav-item" onclick="goTo('notifications',this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M8 1a5 5 0 0 1 5 5v3l1.5 2H1.5L3 9V6a5 5 0 0 1 5-5z"/><path d="M6.5 13a1.5 1.5 0 0 0 3 0"/></svg>
+      Alerts
+      <span class="nav-badge" id="ab">2</span>
+    </div>
+    <div class="nav-item" onclick="goTo('settings',this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="2.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41"/></svg>
+      Settings
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="xp-header">
+      <span class="xp-level">LVL 5</span>
+      <span class="xp-val" id="xp-label">1240 / 2000 XP</span>
+    </div>
+    <div class="xp-track"><div class="xp-fill" id="xpbar" style="width:62%"></div></div>
+    <div class="theme-row">
+      <div class="theme-label">
+        <svg viewBox="0 0 16 16" fill="none" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M3.05 12.95l1.06-1.06M11.89 4.11l1.06-1.06"/></svg>
+        <span id="theme-lbl">Light Mode</span>
+      </div>
+      <div class="toggle" id="theme-tog" onclick="toggleTheme()"><div class="toggle-knob"></div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+  <!-- Mobile Topbar -->
+  <div class="mobile-topbar">
+    <button class="hamburger" onclick="openSidebar()">
+      <svg viewBox="0 0 18 18" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h14M2 9h14M2 14h14"/></svg>
+    </button>
+    <div class="mobile-logo">Planora</div>
+    <button class="btn btn-primary btn-add" onclick="openModal()" style="padding:7px 12px;font-size:12px">
+      <svg viewBox="0 0 14 14" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M7 1v12M1 7h12"/></svg>
+      Add Task
+    </button>
+  </div>
+
+  <!-- Desktop Topbar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <h2>Good morning, Alex 👋</h2>
+      <p id="date-disp"></p>
+    </div>
+    <div class="topbar-right">
+      <button class="btn" onclick="goTo('ai', document.querySelectorAll('.nav-item')[2])">
+        <svg viewBox="0 0 14 14" fill="none" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="3"/><path d="M7 0v1.5M7 12.5V14M0 7h1.5M12.5 7H14"/></svg>
+        Ask AI
+      </button>
+      <button class="btn btn-primary" onclick="openModal()">
+        <svg viewBox="0 0 14 14" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M7 1v12M1 7h12"/></svg>
+        New Task
+      </button>
+      <div class="avatar">AJ</div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- ══ DASHBOARD ══ -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-title">Your Dashboard</div>
+      <div class="page-sub">Here's everything at a glance</div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(91,127,255,.12)"><svg viewBox="0 0 17 17" fill="none" stroke="var(--a1)" stroke-width="1.6" stroke-linecap="round"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="10" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="10" width="6" height="6" rx="1.5"/><rect x="10" y="10" width="6" height="6" rx="1.5"/></svg></div>
+          <div class="stat-num" id="s-total">12</div>
+          <div class="stat-label">Total Tasks</div>
+          <div class="stat-chip chip-up">+2 this week</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(0,201,167,.12)"><svg viewBox="0 0 17 17" fill="none" stroke="var(--a2)" stroke-width="1.6" stroke-linecap="round"><path d="M3 9l4 4 7-7"/></svg></div>
+          <div class="stat-num" id="s-done">7</div>
+          <div class="stat-label">Completed</div>
+          <div class="stat-chip chip-up">Great job!</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(255,209,102,.12)"><svg viewBox="0 0 17 17" fill="none" stroke="var(--a4)" stroke-width="1.6" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="6.5"/><path d="M8.5 5.5v3l2 2"/></svg></div>
+          <div class="stat-num" id="s-pend">3</div>
+          <div class="stat-label">Pending</div>
+          <div class="stat-chip chip-dn">Due today</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(255,107,107,.12)"><svg viewBox="0 0 17 17" fill="none" stroke="var(--a3)" stroke-width="1.6" stroke-linecap="round"><path d="M8.5 4v4M8.5 11v.5"/><circle cx="8.5" cy="8.5" r="6.5"/></svg></div>
+          <div class="stat-num" id="s-over">2</div>
+          <div class="stat-label">Overdue</div>
+          <div class="stat-chip chip-dn">Needs action</div>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <div>
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Today's Tasks</div>
+              <div class="panel-link" onclick="goTo('tasks',document.querySelectorAll('.nav-item')[1])">See all →</div>
+            </div>
+            <div id="dash-tasks"></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title">Weekly Progress</div></div>
+            <div class="ring-wrap">
+              <svg width="108" height="108" viewBox="0 0 108 108">
+                <defs><linearGradient id="rg" x1="0" y1="0" x2="100%" y2="0"><stop offset="0%" stop-color="#5b7fff"/><stop offset="100%" stop-color="#00c9a7"/></linearGradient></defs>
+                <circle cx="54" cy="54" r="43" fill="none" stroke="var(--bg3)" stroke-width="9"/>
+                <circle id="prog-ring" cx="54" cy="54" r="43" fill="none" stroke="url(#rg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="270.2" stroke-dashoffset="94.6" transform="rotate(-90 54 54)"/>
+                <text x="54" y="49" text-anchor="middle" fill="var(--t1)" font-size="17" font-weight="800" font-family="Plus Jakarta Sans">65%</text>
+                <text x="54" y="64" text-anchor="middle" fill="var(--t3)" font-size="9" font-family="JetBrains Mono">DONE</text>
+              </svg>
+            </div>
+            <div class="week-dots">
+              <div class="wd done">M</div><div class="wd done">T</div><div class="wd done">W</div>
+              <div class="wd today">T</div><div class="wd">F</div><div class="wd">S</div><div class="wd">S</div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title">Streak</div></div>
+            <div class="streak-mini" style="margin-bottom:0">
+              <div class="streak-icon"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+              <div>
+                <div class="streak-num">8</div>
+                <div class="streak-sub">day streak</div>
+              </div>
+              <div style="flex:1"></div>
+              <div style="text-align:right">
+                <div style="font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;color:var(--a4)" id="xp-display">1,240</div>
+                <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t3)">TOTAL XP</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick AI suggestions on dashboard -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Quick AI Suggestions</div>
+          <div class="panel-link" onclick="goTo('ai',document.querySelectorAll('.nav-item')[2])">Full chat →</div>
+        </div>
+        <div class="quick-chips" style="margin-bottom:10px">
+          <div class="chip" onclick="dashAsk('What should I work on right now?')"><svg viewBox="0 0 12 12" fill="none" stroke-width="1.6" stroke-linecap="round"><circle cx="6" cy="6" r="5"/><path d="M6 4v2.5h2"/></svg>What next?</div>
+          <div class="chip" onclick="dashAsk('Are any of my tasks urgent or overdue?')"><svg viewBox="0 0 12 12" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M6 3v3M6 8v.5"/><circle cx="6" cy="6" r="5"/></svg>Check urgent</div>
+          <div class="chip" onclick="dashAsk('Give me a motivational message to keep going')"><svg viewBox="0 0 12 12" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M6 1l1.4 2.8 3.1.4-2.2 2.2.5 3.1L6 8.1 3.2 9.5l.5-3.1L1.5 4.2l3.1-.4z"/></svg>Motivate me</div>
+        </div>
+        <div id="dash-ai-out" style="font-size:13px;color:var(--t2);min-height:44px;line-height:1.7;padding:2px 0">Tap a suggestion to get AI-powered advice based on your actual tasks.</div>
+      </div>
+    </div>
+
+    <!-- ══ TASKS ══ -->
+    <div class="page" id="page-tasks">
+      <div class="page-title">My Tasks</div>
+      <div class="page-sub">Add, complete and manage your tasks</div>
+      <div class="filter-bar">
+        <div class="search-wrap">
+          <svg viewBox="0 0 14 14" fill="none" stroke-width="1.6" stroke-linecap="round"><circle cx="6" cy="6" r="4.5"/><path d="M10 10l2.5 2.5"/></svg>
+          <input type="text" placeholder="Search tasks..." id="tsearch" oninput="renderTasks()">
+        </div>
+        <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+        <button class="filter-btn" onclick="setFilter('pending',this)">Pending</button>
+        <button class="filter-btn" onclick="setFilter('done',this)">Done</button>
+        <button class="filter-btn" onclick="setFilter('overdue',this)">Overdue</button>
+        <button class="btn btn-primary" onclick="openModal()" style="display:none" id="desktop-add">
+          <svg viewBox="0 0 14 14" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M7 1v12M1 7h12"/></svg>Add
+        </button>
+      </div>
+      <div id="task-list"></div>
+    </div>
+
+    <!-- ══ AI CHAT ══ -->
+    <div class="page" id="page-ai">
+      <div class="page-title">AI Assistant</div>
+      <div class="page-sub">Ask anything — your tasks are always in context</div>
+      <div class="ai-wrap">
+        <div class="ai-header-card">
+          <div class="ai-orb">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="4"/><path d="M10 1v2M10 17v2M1 10h2M17 10h2M3.05 3.05l1.41 1.41M15.54 15.54l1.41 1.41M3.05 16.95l1.41-1.41M15.54 4.46l1.41-1.41"/></svg>
+          </div>
+          <div class="ai-header-info">
+            <div class="ai-name-row">
+              <div class="ai-name">Planora AI</div>
+              <div class="ai-status">ONLINE</div>
+            </div>
+            <div class="ai-desc">Powered by Claude · Knows all your tasks · Gives real advice</div>
+          </div>
+        </div>
+
+        <div class="quick-chips">
+          <div class="chip" onclick="sendChip('What should I work on right now based on my tasks?')"><svg viewBox="0 0 12 12" fill="none" stroke-width="1.6" stroke-linecap="round"><circle cx="6" cy="6" r="5"/><path d="M6 4v2l1.5 1.5"/></svg>What next?</div>
+          <div class="chip" onclick="sendChip('Which of my tasks are overdue or at risk?')"><svg viewBox="0 0 12 12" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M6 3v3M6 8v.5"/><circle cx="6" cy="6" r="5"/></svg>Urgent tasks</div>
+          <div class="chip" onclick="sendChip('Plan my day around my pending tasks')"><svg viewBox="0 0 12 12" fill="none" stroke-width="1.6" stroke-linecap="round"><rect x="1" y="1" width="10" height="10" rx="1.5"/><path d="M1 4.5h10M4 1v3.5"/></svg>Plan my day</div>
+          <div class="chip" onclick="sendChip('Break my highest priority task into small steps')"><svg viewBox="0 0 12 12" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M2 3h8M2 6h6M2 9h4"/></svg>Break a task</div>
+          <div class="chip" onclick="sendChip('Give me a motivational message to keep going today')"><svg viewBox="0 0 12 12" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M6 1l1 2.2 2.4.3-1.7 1.7.4 2.4L6 6.5 3.9 7.6l.4-2.4-1.7-1.7 2.4-.3z"/></svg>Motivate me</div>
+          <div class="chip" onclick="sendChip('How is my productivity this week looking?')"><svg viewBox="0 0 12 12" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M1 9 3.5 6l2.5 2 2.5-3.5L11 6"/></svg>My progress</div>
+        </div>
+
+        <div class="chat-messages" id="chat-messages">
+          <div class="chat-msg">
+            <div class="chat-avatar ai-av"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="4"/><path d="M10 1v2M10 17v2M1 10h2M17 10h2"/></svg></div>
+            <div class="chat-bubble ai-bubble">Hey Alex! I'm your Planora AI — I can see all your tasks, deadlines, and progress. Ask me anything and I'll give you real, specific advice based on what's actually on your plate right now. What's on your mind?</div>
+          </div>
+        </div>
+
+        <div class="chat-input-row">
+          <input class="chat-input" id="chat-in" placeholder="Ask me about your tasks, schedule, stress..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}">
+          <button class="btn btn-primary" onclick="sendMsg()" style="padding:10px 16px;flex-shrink:0">
+            <svg viewBox="0 0 14 14" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M12 7L2 2l2 5-2 5 10-5z"/></svg>
+            Send
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ FOCUS ══ -->
+    <div class="page" id="page-focus">
+      <div class="page-title">Focus Timer</div>
+      <div class="page-sub">Use focused work sessions to get more done</div>
+      <div class="focus-grid">
+        <div class="timer-card">
+          <div class="timer-state" id="timer-state">READY TO FOCUS</div>
+          <div class="timer-ring">
+            <svg width="140" height="140" viewBox="0 0 120 120">
+              <defs><linearGradient id="tg" x1="0" y1="0" x2="100%" y2="100%"><stop offset="0%" stop-color="#5b7fff"/><stop offset="100%" stop-color="#00c9a7"/></linearGradient></defs>
+              <circle class="timer-track" cx="60" cy="60" r="54"/>
+              <circle class="timer-prog" id="tprog" cx="60" cy="60" r="54" stroke-dashoffset="0"/>
+            </svg>
+            <div class="timer-center">
+              <div class="timer-time" id="timer-disp">25:00</div>
+              <div class="timer-mode" id="timer-mode">FOCUS</div>
+            </div>
+          </div>
+          <div class="timer-presets">
+            <button class="preset-btn sel" onclick="setTimer(25,'FOCUS',this)">25 min</button>
+            <button class="preset-btn" onclick="setTimer(15,'DEEP WORK',this)">15 min</button>
+            <button class="preset-btn" onclick="setTimer(5,'BREAK',this)">5 min</button>
+            <button class="preset-btn" onclick="setTimer(50,'LONG FOCUS',this)">50 min</button>
+          </div>
+          <div class="timer-controls">
+            <button class="btn btn-primary" id="timer-btn" onclick="toggleTimer()">
+              <svg viewBox="0 0 14 14" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M4 2l8 5-8 5z"/></svg>
+              Start
+            </button>
+            <button class="btn" onclick="resetTimer()">
+              <svg viewBox="0 0 14 14" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M1 7a6 6 0 1 0 1-3.5M1 1v4h4"/></svg>
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title">Today's Sessions</div></div>
+            <div style="font-size:36px;font-weight:800;text-align:center;color:var(--a1);line-height:1" id="sess-count">4</div>
+            <div style="text-align:center;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--t3);margin:6px 0 12px;text-transform:uppercase;letter-spacing:.5px">sessions done</div>
+            <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap" id="sess-dots"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title">How are you feeling?</div></div>
+            <div style="display:flex;gap:7px;justify-content:center;margin:8px 0" id="mood-btns">
+              <div class="icon-btn" onclick="setMood(this,'Exhausted')" title="Exhausted" style="width:38px;height:38px;border-radius:10px"><svg viewBox="0 0 20 20" fill="none" stroke="var(--t2)" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="8"/><path d="M6.5 13.5 q3.5-2 7 0"/><circle cx="7" cy="8" r="1" fill="var(--t2)"/><circle cx="13" cy="8" r="1" fill="var(--t2)"/></svg></div>
+              <div class="icon-btn" onclick="setMood(this,'Neutral')" title="Neutral" style="width:38px;height:38px;border-radius:10px"><svg viewBox="0 0 20 20" fill="none" stroke="var(--a4)" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="8"/><path d="M7 13h6"/><circle cx="7" cy="8" r="1" fill="var(--a4)"/><circle cx="13" cy="8" r="1" fill="var(--a4)"/></svg></div>
+              <div class="icon-btn" onclick="setMood(this,'Focused')" title="Focused" style="width:38px;height:38px;border-radius:10px;background:rgba(91,127,255,.12);border-color:rgba(91,127,255,.3)"><svg viewBox="0 0 20 20" fill="none" stroke="var(--a1)" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="8"/><path d="M7 12 q3-3 6 0"/><circle cx="7" cy="8" r="1" fill="var(--a1)"/><circle cx="13" cy="8" r="1" fill="var(--a1)"/></svg></div>
+              <div class="icon-btn" onclick="setMood(this,'Energized')" title="Energized" style="width:38px;height:38px;border-radius:10px"><svg viewBox="0 0 20 20" fill="none" stroke="var(--a2)" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="8"/><path d="M7 11.5 q3-4 6 0"/><circle cx="7" cy="7.5" r="1" fill="var(--a2)"/><circle cx="13" cy="7.5" r="1" fill="var(--a2)"/></svg></div>
+              <div class="icon-btn" onclick="setMood(this,'On Fire')" title="On Fire" style="width:38px;height:38px;border-radius:10px"><svg viewBox="0 0 20 20" fill="none" stroke="var(--a3)" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="8"/><path d="M6.5 12 q3.5-5 7 0"/><line x1="7" y1="8" x2="7" y2="6"/><line x1="13" y1="8" x2="13" y2="6"/></svg></div>
+            </div>
+            <div id="mood-label" style="text-align:center;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--a1);letter-spacing:1px">MOOD: FOCUSED</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ HABITS ══ -->
+    <div class="page" id="page-habits">
+      <div class="page-title">Daily Habits</div>
+      <div class="page-sub">Build consistency — tick each habit every day</div>
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-header">
+          <div class="panel-title">This Week</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t3)">MON TUE WED THU FRI SAT SUN</div>
+        </div>
+        <div id="habit-list"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title">Your Stats</div></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+          <div style="background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r);padding:14px;text-align:center">
+            <div style="font-size:26px;font-weight:800;color:var(--a2)">82%</div>
+            <div style="font-size:11px;color:var(--t2);margin-top:2px">Completion</div>
+          </div>
+          <div style="background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r);padding:14px;text-align:center">
+            <div style="font-size:26px;font-weight:800;color:var(--a4)">8</div>
+            <div style="font-size:11px;color:var(--t2);margin-top:2px">Best Streak</div>
+          </div>
+          <div style="background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r);padding:14px;text-align:center">
+            <div style="font-size:26px;font-weight:800;color:var(--a5)">5</div>
+            <div style="font-size:11px;color:var(--t2);margin-top:2px">Active</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ CALENDAR ══ -->
+    <div class="page" id="page-calendar">
+      <div class="page-title">Calendar</div>
+      <div class="page-sub">View tasks by date</div>
+      <div class="panel" style="margin-bottom:14px">
+        <div class="cal-nav">
+          <button class="btn" onclick="calMove(-1)"><svg viewBox="0 0 14 14" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M9 2L4 7l5 5"/></svg></button>
+          <div class="cal-month" id="cal-month"></div>
+          <button class="btn" onclick="calMove(1)"><svg viewBox="0 0 14 14" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M5 2l5 5-5 5"/></svg></button>
+        </div>
+        <div class="cal-grid" style="margin-bottom:4px">
+          <div class="cal-day-header">Su</div><div class="cal-day-header">Mo</div><div class="cal-day-header">Tu</div><div class="cal-day-header">We</div><div class="cal-day-header">Th</div><div class="cal-day-header">Fr</div><div class="cal-day-header">Sa</div>
+        </div>
+        <div class="cal-grid" id="cal-days"></div>
+      </div>
+      <div class="panel" id="cal-selected">
+        <div class="panel-header"><div class="panel-title">Click a date to see tasks</div></div>
+      </div>
+    </div>
+
+    <!-- ══ ANALYTICS ══ -->
+    <div class="page" id="page-analytics">
+      <div class="page-title">Analytics</div>
+      <div class="page-sub">See how you're doing over time</div>
+      <div class="analytics-grid">
+        <div class="panel"><div class="panel-title" style="margin-bottom:4px">Weekly Tasks</div><div class="chart-wrap"><canvas id="wChart"></canvas></div></div>
+        <div class="panel"><div class="panel-title" style="margin-bottom:4px">By Category</div><div class="chart-wrap"><canvas id="cChart"></canvas></div></div>
+      </div>
+      <div class="panel"><div class="panel-title" style="margin-bottom:4px">6-Month Trend</div><div class="chart-wrap" style="height:180px"><canvas id="mChart"></canvas></div></div>
+    </div>
+
+    <!-- ══ REWARDS ══ -->
+    <div class="page" id="page-rewards">
+      <div class="page-title">Rewards</div>
+      <div class="page-sub">XP, badges, and streaks — keep going!</div>
+      <div class="streak-mini" style="margin-bottom:14px">
+        <div class="streak-icon"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+        <div><div class="streak-num">8</div><div class="streak-sub">day streak</div></div>
+        <div style="flex:1"></div>
+        <div style="text-align:right"><div style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;color:var(--a4)" id="xp-big">1,240 XP</div><div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t3)">TOTAL EARNED</div></div>
+      </div>
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-header"><div class="panel-title">Your Level</div></div>
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="width:52px;height:52px;background:linear-gradient(135deg,var(--a1),var(--a5));border-radius:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M13 2l2.5 5 5.5.8-4 3.9.9 5.5L13 15l-4.9 2.2.9-5.5-4-3.9 5.5-.8z"/></svg></div>
+          <div style="flex:1">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:15px;font-weight:800">Productivity Hero</span><span class="xp-level">LVL 5</span></div>
+            <div class="xp-track" style="height:5px"><div class="xp-fill" style="width:62%"></div></div>
+            <div style="display:flex;justify-content:space-between;margin-top:4px"><span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t3)">1,240 XP</span><span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t3)">760 to Level 6</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title">Badges</div><div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t3)">4 / 12 earned</div></div>
+        <div class="badges-grid">
+          <div class="badge-card earned"><div class="badge-icon" style="background:rgba(0,201,167,.12)"><svg viewBox="0 0 22 22" fill="none" stroke="var(--a2)" stroke-width="1.5" stroke-linecap="round"><path d="M3 11l5 5 11-11"/></svg></div><div class="badge-name">First Step</div><div class="badge-desc">First task done</div></div>
+          <div class="badge-card earned"><div class="badge-icon" style="background:rgba(255,209,102,.12)"><svg viewBox="0 0 22 22" fill="none" stroke="var(--a4)" stroke-width="1.5" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="M11 7v4l3 3"/></svg></div><div class="badge-name">Early Bird</div><div class="badge-desc">Done before deadline</div></div>
+          <div class="badge-card earned"><div class="badge-icon" style="background:rgba(255,107,107,.12)"><svg viewBox="0 0 22 22" fill="none" stroke="var(--a3)" stroke-width="1.5" stroke-linecap="round"><path d="M12 2L3 14h9l-1 7 9-12h-9l1-7z"/></svg></div><div class="badge-name">On Fire</div><div class="badge-desc">7-day streak</div></div>
+          <div class="badge-card earned"><div class="badge-icon" style="background:rgba(91,127,255,.12)"><svg viewBox="0 0 22 22" fill="none" stroke="var(--a1)" stroke-width="1.5" stroke-linecap="round"><path d="M11 2l2 4.5 5 .7-3.5 3.5.8 5L11 13.4 6.7 15.7l.8-5L4 7.2l5-.7z"/></svg></div><div class="badge-name">Prod Star</div><div class="badge-desc">50 tasks completed</div></div>
+          <div class="badge-card locked"><div class="badge-icon" style="background:rgba(192,132,252,.1)"><svg viewBox="0 0 22 22" fill="none" stroke="var(--a5)" stroke-width="1.5" stroke-linecap="round"><rect x="5" y="10" width="12" height="9" rx="2"/><path d="M8 10V7a4 4 0 0 1 6 0v3"/></svg></div><div class="badge-name">30 Day Legend</div><div class="badge-desc">30-day streak</div></div>
+          <div class="badge-card locked"><div class="badge-icon" style="background:rgba(0,201,167,.08)"><svg viewBox="0 0 22 22" fill="none" stroke="var(--a2)" stroke-width="1.5" stroke-linecap="round"><polygon points="11,2 14,8 20,8.7 15.5,13 16.9,19 11,16 5.1,19 6.5,13 2,8.7 8,8"/></svg></div><div class="badge-name">Diamond</div><div class="badge-desc">200 tasks done</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ BATTLE ══ -->
+    <div class="page" id="page-battle">
+      <div class="page-title">Battle Mode</div>
+      <div class="page-sub">Compete with friends on productivity</div>
+      <div class="battle-wrap">
+        <div class="battle-timer">Live Challenge — Ends in 4h 22m</div>
+        <div class="battle-vs">
+          <div class="battle-player"><div class="battle-player-name">You — Alex</div><div class="battle-score" id="my-score">7</div><div class="battle-score-label">tasks done</div></div>
+          <div class="vs-circle">VS</div>
+          <div class="battle-player"><div class="battle-player-name">Maria S.</div><div class="battle-score opp" id="opp-score">5</div><div class="battle-score-label">tasks done</div></div>
+        </div>
+        <div class="battle-progress" style="margin-top:12px"><div class="battle-fill" style="width:58%"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:5px"><span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--a1)">YOU 58%</span><span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--a5)">MARIA 42%</span></div>
+      </div>
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-header"><div class="panel-title">Leaderboard</div></div>
+        <div id="lb-list"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title">Challenge a Friend</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input class="chat-input" placeholder="Enter username or email..." style="flex:1;min-width:160px">
+          <button class="btn btn-primary">
+            <svg viewBox="0 0 14 14" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M12 7L2 2l2 5-2 5 10-5z"/></svg>Challenge
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ NOTIFICATIONS ══ -->
+    <div class="page" id="page-notifications">
+      <div class="page-title">Alerts</div>
+      <div class="page-sub">Reminders, overdue tasks, and achievements</div>
+      <div class="panel">
+        <div class="notif-row"><div class="notif-icon" style="background:rgba(255,107,107,.12)"><svg viewBox="0 0 16 16" fill="none" stroke="var(--a3)" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v4M8 10v.5"/><circle cx="8" cy="8" r="6.5"/></svg></div><div class="notif-body"><div class="notif-title">Overdue: Design Mockup Review</div><div class="notif-sub">This task was due 2 days ago — take action now.</div></div><div class="notif-time">2d ago</div></div>
+        <div class="notif-row"><div class="notif-icon" style="background:rgba(91,127,255,.12)"><svg viewBox="0 0 16 16" fill="none" stroke="var(--a1)" stroke-width="1.6" stroke-linecap="round"><path d="M8 1a5 5 0 0 1 5 5v3l1.5 2H1.5L3 9V6a5 5 0 0 1 5-5z"/><path d="M6.5 13a1.5 1.5 0 0 0 3 0"/></svg></div><div class="notif-body"><div class="notif-title">Reminder: Project Report Due Tomorrow</div><div class="notif-sub">Due at 5 PM — you have 8 hours left.</div></div><div class="notif-time">1h ago</div></div>
+        <div class="notif-row"><div class="notif-icon" style="background:rgba(0,201,167,.12)"><svg viewBox="0 0 16 16" fill="none" stroke="var(--a2)" stroke-width="1.6" stroke-linecap="round"><path d="M8 1l1.8 3.6L14 5.3l-3 2.9.7 4.1L8 10.4l-2.7 1.9.7-4.1-3-2.9 4.2-.7z"/></svg></div><div class="notif-body"><div class="notif-title">Badge Unlocked: Productivity Star!</div><div class="notif-sub">You completed 50 tasks. +200 XP awarded.</div></div><div class="notif-time">3h ago</div></div>
+      </div>
+    </div>
+
+    <!-- ══ SETTINGS ══ -->
+    <div class="page" id="page-settings">
+      <div class="page-title">Settings</div>
+      <div class="page-sub">Customize your Planora experience</div>
+      <div class="panel" style="margin-bottom:14px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:14px">Appearance</div>
+        <div class="settings-row"><div class="settings-info"><div class="st">Dark / Light Mode</div><div class="ss">Switch between dark and light themes</div></div><div class="toggle" id="stog" onclick="toggleTheme()"><div class="toggle-knob"></div></div></div>
+        <div class="settings-row"><div class="settings-info"><div class="st">Gamification</div><div class="ss">Show XP, streaks, badges and levels</div></div><div class="toggle on"><div class="toggle-knob" style="transform:translateX(20px)"></div></div></div>
+      </div>
+      <div class="panel" style="margin-bottom:14px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:14px">Notifications</div>
+        <div class="settings-row"><div class="settings-info"><div class="st">Deadline Reminders</div><div class="ss">Get notified before tasks are due</div></div><div class="toggle on"><div class="toggle-knob" style="transform:translateX(20px)"></div></div></div>
+        <div class="settings-row"><div class="settings-info"><div class="st">Overdue Alerts</div><div class="ss">Get alerted for missed deadlines</div></div><div class="toggle on"><div class="toggle-knob" style="transform:translateX(20px)"></div></div></div>
+        <div class="settings-row"><div class="settings-info"><div class="st">AI Nudges</div><div class="ss">Encouraging messages from Planora AI</div></div><div class="toggle on"><div class="toggle-knob" style="transform:translateX(20px)"></div></div></div>
+      </div>
+      <div class="panel">
+        <div style="font-size:14px;font-weight:700;margin-bottom:14px">Profile</div>
+        <div class="input-row">
+          <div class="form-group"><label class="form-label">Your Name</label><input class="form-input" value="Alex Johnson"></div>
+          <div class="form-group"><label class="form-label">Email</label><input class="form-input" value="alex@example.com" type="email"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Work Style</label><select class="form-select"><option>Deep Work (long sessions)</option><option>Pomodoro (25-min sprints)</option><option>Flexible</option></select></div>
+        <button class="btn btn-primary">
+          <svg viewBox="0 0 14 14" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M10 1l3 3-7 7H3V8L10 1z"/></svg>
+          Save Changes
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- Mobile Nav -->
+  <nav class="mobile-nav" id="mobile-nav">
+    <div class="mnav-item active" id="mn-dashboard" onclick="goToMobile('dashboard',0)"><svg viewBox="0 0 20 20" fill="none" stroke-width="1.6" stroke="currentColor" stroke-linecap="round"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="12" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="12" width="7" height="7" rx="1.5"/><rect x="12" y="12" width="7" height="7" rx="1.5"/></svg><span>Home</span></div>
+    <div class="mnav-item" id="mn-tasks" onclick="goToMobile('tasks',1)"><svg viewBox="0 0 20 20" fill="none" stroke-width="1.6" stroke="currentColor" stroke-linecap="round"><path d="M3 5h14M3 10h10M3 15h7"/></svg><span>Tasks</span></div>
+    <div class="mnav-item" id="mn-ai" onclick="goToMobile('ai',2)"><svg viewBox="0 0 20 20" fill="none" stroke-width="1.6" stroke="currentColor" stroke-linecap="round"><circle cx="10" cy="10" r="4"/><path d="M10 1v2M10 17v2M1 10h2M17 10h2"/></svg><span>AI Chat</span></div>
+    <div class="mnav-item" id="mn-focus" onclick="goToMobile('focus',3)"><svg viewBox="0 0 20 20" fill="none" stroke-width="1.6" stroke="currentColor" stroke-linecap="round"><circle cx="10" cy="10" r="8"/><path d="M10 6v4l3 3"/></svg><span>Focus</span></div>
+    <div class="mnav-item" id="mn-rewards" onclick="goToMobile('rewards',4)"><svg viewBox="0 0 20 20" fill="none" stroke-width="1.6" stroke="currentColor" stroke-linecap="round"><path d="M10 1l2.2 4.5 5 .7-3.6 3.5.85 4.95L10 12.5 5.55 14.7l.85-4.95L2.8 6.2l5-.7z"/></svg><span>Rewards</span></div>
+  </nav>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ══ ADD TASK MODAL ══ -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">Add New Task</div>
+      <div class="modal-close" onclick="closeModal()"><svg viewBox="0 0 13 13" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l11 11M12 1L1 12"/></svg></div>
+    </div>
+    <div class="form-group"><label class="form-label">What needs to be done? *</label><input class="form-input" id="new-title" placeholder="e.g. Finish the project report"></div>
+    <div class="form-group"><label class="form-label">Details (optional)</label><textarea class="form-input" id="new-desc" style="min-height:72px;resize:vertical;line-height:1.5" placeholder="Add notes, links, or context..."></textarea></div>
+    <div class="input-row">
+      <div class="form-group"><label class="form-label">Category</label><select class="form-select" id="new-cat"><option>Work</option><option>Personal</option><option>Health</option><option>Learning</option><option>Finance</option></select></div>
+      <div class="form-group"><label class="form-label">Priority</label><select class="form-select" id="new-priority"><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option><option value="urgent">Urgent</option></select></div>
+    </div>
+    <div class="input-row">
+      <div class="form-group"><label class="form-label">Deadline</label><input class="form-input" id="new-due" type="date"></div>
+      <div class="form-group"><label class="form-label">Reminder</label><input class="form-input" id="new-rem" type="time" value="09:00"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
+      <button class="btn" style="flex:1;min-width:80px" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:2;min-width:120px" onclick="addTask()">
+        <svg viewBox="0 0 14 14" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M7 1v12M1 7h12"/></svg>
+        Add Task — +50 XP
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CELEBRATION ══ -->
+<div class="celebration" id="cel">
+  <div class="confetti-wrap" id="cf"></div>
+  <div class="cel-card">
+    <div class="cel-icon"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 13l7 7 11-11"/></svg></div>
+    <div class="cel-title">Task Complete!</div>
+    <div class="cel-sub">+50 XP · STREAK ACTIVE</div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toasts"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ── DATA ──
+let tasks = [
+  {id:1,title:"Finalize project report",desc:"Complete all sections and proofread before submission",cat:"Work",priority:"high",deadline:"2025-03-21",done:false,overdue:false},
+  {id:2,title:"Morning workout",desc:"30 min cardio + stretching",cat:"Health",priority:"med",deadline:"2025-03-20",done:true,overdue:false},
+  {id:3,title:"Study React hooks",desc:"Read docs on useState, useEffect, useContext",cat:"Learning",priority:"low",deadline:"2025-03-25",done:false,overdue:false},
+  {id:4,title:"Design mockup review",desc:"Review latest UI designs with the product team",cat:"Work",priority:"urgent",deadline:"2025-03-18",done:false,overdue:true},
+  {id:5,title:"Pay electricity bill",desc:"Due by end of month",cat:"Finance",priority:"high",deadline:"2025-03-31",done:false,overdue:false},
+  {id:6,title:"Grocery shopping",desc:"Buy vegetables, fruits and weekly essentials",cat:"Personal",priority:"med",deadline:"2025-03-20",done:true,overdue:false},
+  {id:7,title:"Update portfolio site",desc:"Add recent projects and refresh bio",cat:"Work",priority:"med",deadline:"2025-03-28",done:false,overdue:false},
+  {id:8,title:"Standup meeting prep",desc:"Prepare agenda and Jira updates",cat:"Work",priority:"high",deadline:"2025-03-22",done:true,overdue:false},
+];
+
+let habits = [
+  {name:"Drink 2L water",     days:[1,1,1,1,0,0,0],streak:4},
+  {name:"30 min workout",     days:[1,1,0,1,0,0,0],streak:3},
+  {name:"Read 20 pages",      days:[1,1,1,0,0,0,0],streak:3},
+  {name:"Meditate 10 min",    days:[1,0,1,1,0,0,0],streak:2},
+  {name:"No social before 10am",days:[1,1,1,1,0,0,0],streak:4},
+];
+
+let leaderboard = [
+  {rank:1,name:"You — Alex",xp:1240,done:7},
+  {rank:2,name:"Maria S.",xp:1180,done:5},
+  {rank:3,name:"James K.",xp:1090,done:6},
+  {rank:4,name:"Priya T.",xp:980,done:4},
+  {rank:5,name:"Carlos M.",xp:870,done:3},
+];
+
+let xp = 1240;
+let taskFilter = 'all';
+let calDate = new Date();
+let timerSec = 1500, timerTotal = 1500, timerOn = false, timerInt = null;
+let sessCount = 4;
+let chartsLoaded = false;
+let chatHistory = [];
+
+// ── NAVIGATION ──
+function goTo(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (el) el.classList.add('active');
+  closeSidebar();
+  if (page === 'tasks') renderTasks();
+  if (page === 'calendar') renderCal();
+  if (page === 'analytics' && !chartsLoaded) { chartsLoaded = true; loadCharts(); }
+  if (page === 'habits') renderHabits();
+  if (page === 'battle') renderLeaderboard();
+}
+
+const mobilePages = ['dashboard','tasks','ai','focus','rewards'];
+function goToMobile(page, idx) {
+  document.querySelectorAll('.mnav-item').forEach(i => i.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('mn-'+page).classList.add('active');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if (page === 'tasks') renderTasks();
+  if (page === 'habits') renderHabits();
+}
+
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ── THEME ──
+function toggleTheme() {
+  const isLight = document.body.classList.toggle('light');
+  document.querySelectorAll('#theme-tog, #stog').forEach(t => t.classList.toggle('on', isLight));
+  document.getElementById('theme-lbl').textContent = isLight ? 'Dark Mode' : 'Light Mode';
+}
+
+// ── MODAL ──
+function openModal() {
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('new-due').value = new Date().toISOString().split('T')[0];
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+// ── ADD TASK ──
+function addTask() {
+  const t = document.getElementById('new-title').value.trim();
+  if (!t) { document.getElementById('new-title').style.borderColor = 'var(--a3)'; return; }
+  tasks.unshift({ id: Date.now(), title: t, desc: document.getElementById('new-desc').value, cat: document.getElementById('new-cat').value, priority: document.getElementById('new-priority').value, deadline: document.getElementById('new-due').value, done: false, overdue: false });
+  xp += 50;
+  syncStats();
+  closeModal();
+  document.getElementById('new-title').value = '';
+  document.getElementById('new-desc').value = '';
+  document.getElementById('new-title').style.borderColor = '';
+  renderTasks();
+  renderDashTasks();
+  toast('Task added — +50 XP!');
+}
+
+// ── TOGGLE TASK ──
+function toggleTask(id) {
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  t.done = !t.done;
+  if (t.done) { xp += 50; celebrate(); }
+  syncStats();
+  renderTasks();
+  renderDashTasks();
+}
+
+// ── DELETE TASK ──
+function deleteTask(id) {
+  tasks = tasks.filter(x => x.id !== id);
+  syncStats();
+  renderTasks();
+  renderDashTasks();
+  toast('Task deleted');
+}
+
+// ── SYNC STATS ──
+function syncStats() {
+  const total = tasks.length;
+  const done = tasks.filter(t => t.done).length;
+  const pend = tasks.filter(t => !t.done && !t.overdue).length;
+  const over = tasks.filter(t => t.overdue).length;
+  document.getElementById('s-total').textContent = total;
+  document.getElementById('s-done').textContent = done;
+  document.getElementById('s-pend').textContent = pend;
+  document.getElementById('s-over').textContent = over;
+  document.getElementById('nb').textContent = pend;
+  document.getElementById('xp-label').textContent = `${xp.toLocaleString()} / 2000 XP`;
+  document.getElementById('xp-display').textContent = xp.toLocaleString();
+  if (document.getElementById('xp-big')) document.getElementById('xp-big').textContent = xp.toLocaleString() + ' XP';
+  const pct = Math.min(100, Math.round((xp / 2000) * 100));
+  document.querySelectorAll('.xp-fill').forEach(e => e.style.width = pct + '%');
+  const ringPct = total > 0 ? done / total : 0;
+  document.getElementById('prog-ring').setAttribute('stroke-dashoffset', Math.round(270.2 * (1 - ringPct)));
+}
+
+// ── RENDER DASHBOARD TASKS ──
+function renderDashTasks() {
+  const el = document.getElementById('dash-tasks');
+  if (!el) return;
+  const today = new Date().toISOString().split('T')[0];
+  const arr = tasks.filter(t => t.deadline === today || t.overdue).slice(0, 5);
+  el.innerHTML = arr.length ? arr.map(t => `
+    <div class="task-row">
+      <div class="check-btn ${t.done ? 'done' : ''}" onclick="toggleTask(${t.id})">
+        <svg viewBox="0 0 10 10" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"><path d="M2 5l2.5 2.5 4-4"/></svg>
+      </div>
+      <div class="task-row-info">
+        <div class="task-row-title ${t.done ? 'done' : ''}">${t.title}</div>
+        <div class="task-row-meta">
+          <span class="tag ${t.priority==='high'||t.priority==='urgent'?'tag-high':t.priority==='med'?'tag-med':'tag-low'}">${t.priority}</span>
+          <span class="tag-date"><svg viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><rect x=".5" y=".5" width="8" height="8" rx="1"/><path d=".5 3h8M3 .5v1M6 .5v1"/></svg>${t.deadline||'—'}</span>
+        </div>
+      </div>
+      <span class="xp-chip">+50</span>
+    </div>
+  `).join('') : '<div style="font-family:JetBrains Mono,monospace;font-size:10px;color:var(--t3);padding:16px 0;text-align:center;text-transform:uppercase;letter-spacing:.5px">No tasks due today — great work!</div>';
+}
+
+// ── RENDER TASKS PAGE ──
+function renderTasks() {
+  const el = document.getElementById('task-list');
+  if (!el) return;
+  const q = (document.getElementById('tsearch')?.value || '').toLowerCase();
+  const arr = tasks.filter(t => {
+    const mq = !q || t.title.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q) || (t.desc || '').toLowerCase().includes(q);
+    const mf = taskFilter === 'all' || (taskFilter === 'done' && t.done) || (taskFilter === 'pending' && !t.done && !t.overdue) || (taskFilter === 'overdue' && t.overdue);
+    return mq && mf;
+  });
+  el.innerHTML = arr.length ? arr.map(t => `
+    <div class="task-card ${t.overdue ? 'overdue-card' : ''} ${t.done ? 'done-card' : ''}">
+      <div class="prio-line ${t.priority==='urgent'||t.priority==='high'?'p-h':t.priority==='med'?'p-m':'p-l'}"></div>
+      <div class="check-btn ${t.done ? 'done' : ''}" onclick="toggleTask(${t.id})" style="margin-top:2px;flex-shrink:0">
+        <svg viewBox="0 0 10 10" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"><path d="M2 5l2.5 2.5 4-4"/></svg>
+      </div>
+      <div class="task-card-body">
+        <div class="task-card-title ${t.done ? 'done' : ''}">${t.title}</div>
+        ${t.desc ? `<div class="task-card-desc">${t.desc}</div>` : ''}
+        <div class="task-card-footer">
+          <span class="tag ${t.priority==='high'||t.priority==='urgent'?'tag-high':t.priority==='med'?'tag-med':'tag-low'}">${t.priority.toUpperCase()}</span>
+          <span class="tag" style="background:rgba(91,127,255,.1);color:var(--a1)">${t.cat}</span>
+          ${t.deadline ? `<span class="tag-date"><svg viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><rect x=".5" y=".5" width="8" height="8" rx="1"/><path d=".5 3h8M3 .5v1M6 .5v1"/></svg>${t.deadline}</span>` : ''}
+          ${t.overdue ? `<span class="tag" style="background:rgba(255,107,107,.15);color:var(--a3)">OVERDUE</span>` : ''}
+          <span class="xp-chip">+50 XP</span>
+        </div>
+      </div>
+      <div class="task-card-actions">
+        <div class="icon-btn ok" onclick="toggleTask(${t.id})" title="${t.done ? 'Mark undone' : 'Mark done'}"><svg viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 6.5l3 3 6-6"/></svg></div>
+        <div class="icon-btn del" onclick="deleteTask(${t.id})" title="Delete"><svg viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 3h9M5 3V2h3v1M4 3l.5 7.5h4L9 3"/></svg></div>
+      </div>
+    </div>
+  `).join('') : `<div style="text-align:center;padding:44px;color:var(--t3)"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" style="margin:0 auto 12px;display:block"><rect x="5" y="5" width="30" height="30" rx="5"/><path d="M13 20h14M13 14h14M13 26h8"/></svg><div style="font-size:13px">No tasks found</div></div>`;
+}
+
+function setFilter(f, btn) {
+  taskFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTasks();
+}
+
+// ── AI CHAT (real Anthropic API) ──
+function getTaskContext() {
+  const pending = tasks.filter(t => !t.done && !t.overdue);
+  const overdue = tasks.filter(t => t.overdue);
+  const done = tasks.filter(t => t.done);
+  const urgent = tasks.filter(t => (t.priority === 'urgent' || t.priority === 'high') && !t.done);
+  const today = new Date().toISOString().split('T')[0];
+  const dueToday = tasks.filter(t => t.deadline === today && !t.done);
+  return `You are Planora AI — a smart, friendly, direct personal productivity assistant embedded inside the Planora app. You know Alex's full task list. Give specific, actionable advice based on EXACTLY the tasks listed below. Never give generic advice. Always reference specific task names. Be conversational and warm, like a smart friend helping out — not a corporate chatbot. Keep answers concise (2–5 sentences usually enough) unless the user asks for a detailed plan.
+
+Alex's current task data:
+- Total tasks: ${tasks.length}
+- Completed today: ${done.length}
+- Pending tasks: ${pending.map(t => `"${t.title}" (${t.priority} priority, due ${t.deadline||'no date'}, category: ${t.cat})`).join('; ') || 'none'}
+- Overdue tasks: ${overdue.map(t => `"${t.title}" (${t.priority} priority, was due ${t.deadline})`).join('; ') || 'none'}
+- Urgent/High priority: ${urgent.map(t => `"${t.title}"`).join(', ') || 'none'}
+- Due today: ${dueToday.map(t => `"${t.title}"`).join(', ') || 'none'}
+- Current XP: ${xp} | Streak: 8 days | Level: 5
+- Today's date: ${today}`;
+}
+
+async function callAI(userMessage) {
+  const systemPrompt = getTaskContext();
+  const messages = [...chatHistory, { role: 'user', content: userMessage }];
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: messages
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || "Sorry, I couldn't get a response right now. Try again!";
+    chatHistory.push({ role: 'user', content: userMessage });
+    chatHistory.push({ role: 'assistant', content: reply });
+    if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+    return reply;
+  } catch (e) {
+    return "I'm having trouble connecting right now. Check your network and try again!";
+  }
+}
+
+function addMsg(text, who) {
+  const el = document.getElementById('chat-messages');
+  const isAI = who === 'ai';
+  const div = document.createElement('div');
+  div.className = `chat-msg ${who === 'user' ? 'user' : ''}`;
+  div.innerHTML = `
+    <div class="chat-avatar ${isAI ? 'ai-av' : 'user-av'}">
+      ${isAI ? '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="4"/><path d="M10 1v2M10 17v2M1 10h2M17 10h2"/></svg>' : 'AJ'}
+    </div>
+    <div class="chat-bubble ${isAI ? 'ai-bubble' : 'user-bubble'}">${text.replace(/\n/g,'<br>')}</div>
+  `;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function addTyping() {
+  const el = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg';
+  div.id = 'typing-bubble';
+  div.innerHTML = `<div class="chat-avatar ai-av"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="4"/><path d="M10 1v2M10 17v2M1 10h2M17 10h2"/></svg></div><div class="chat-bubble typing"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing-bubble');
+  if (t) t.remove();
+}
+
+async function sendMsg() {
+  const inp = document.getElementById('chat-in');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  addMsg(msg, 'user');
+  addTyping();
+  const reply = await callAI(msg);
+  removeTyping();
+  addMsg(reply, 'ai');
+}
+
+async function sendChip(text) {
+  addMsg(text, 'user');
+  addTyping();
+  const reply = await callAI(text);
+  removeTyping();
+  addMsg(reply, 'ai');
+}
+
+async function dashAsk(text) {
+  const el = document.getElementById('dash-ai-out');
+  el.innerHTML = '<span style="color:var(--t3);font-family:JetBrains Mono,monospace;font-size:11px;letter-spacing:.5px">Planora AI is thinking...</span>';
+  const reply = await callAI(text);
+  el.textContent = reply;
+}
+
+// ── FOCUS TIMER ──
+function setTimer(min, label, btn) {
+  if (timerOn) { clearInterval(timerInt); timerOn = false; }
+  timerSec = min * 60; timerTotal = timerSec;
+  updateTimerDisplay();
+  document.getElementById('timer-mode').textContent = label;
+  document.getElementById('timer-state').textContent = 'READY';
+  document.getElementById('timer-btn').innerHTML = '<svg viewBox="0 0 14 14" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M4 2l8 5-8 5z"/></svg>Start';
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('sel'));
+  if (btn) btn.classList.add('sel');
+}
+
+function toggleTimer() {
+  if (timerOn) {
+    clearInterval(timerInt); timerOn = false;
+    document.getElementById('timer-state').textContent = 'PAUSED';
+    document.getElementById('timer-btn').innerHTML = '<svg viewBox="0 0 14 14" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M4 2l8 5-8 5z"/></svg>Resume';
+  } else {
+    timerOn = true;
+    document.getElementById('timer-state').textContent = 'FOCUS ACTIVE';
+    document.getElementById('timer-btn').innerHTML = '<svg viewBox="0 0 14 14" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M4 2v10M10 2v10"/></svg>Pause';
+    timerInt = setInterval(() => {
+      if (timerSec <= 0) {
+        clearInterval(timerInt); timerOn = false;
+        document.getElementById('timer-state').textContent = 'DONE!';
+        sessCount++;
+        document.getElementById('sess-count').textContent = sessCount;
+        renderSessDots();
+        xp += 100; syncStats();
+        toast('Focus session complete — +100 XP!');
+        return;
+      }
+      timerSec--;
+      updateTimerDisplay();
+    }, 1000);
+  }
+}
+
+function resetTimer() {
+  clearInterval(timerInt); timerOn = false;
+  timerSec = timerTotal;
+  updateTimerDisplay();
+  document.getElementById('timer-state').textContent = 'READY';
+  document.getElementById('timer-btn').innerHTML = '<svg viewBox="0 0 14 14" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M4 2l8 5-8 5z"/></svg>Start';
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timerSec / 60), s = timerSec % 60;
+  document.getElementById('timer-disp').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const pct = timerTotal > 0 ? timerSec / timerTotal : 1;
+  document.getElementById('tprog').style.strokeDashoffset = Math.round(339.3 * (1 - pct));
+}
+
+function renderSessDots() {
+  const el = document.getElementById('sess-dots');
+  if (!el) return;
+  el.innerHTML = Array.from({length:8},(_,i) => `<div style="width:26px;height:26px;border-radius:7px;background:${i<sessCount?'var(--a1)':'var(--bg3)'};border:1px solid ${i<sessCount?'transparent':'var(--bd)'}"></div>`).join('');
+}
+
+function setMood(btn, mood) {
+  document.querySelectorAll('#mood-btns .icon-btn').forEach(b => { b.style.background='transparent'; b.style.borderColor='var(--bd)'; });
+  btn.style.background = 'rgba(91,127,255,.12)'; btn.style.borderColor = 'rgba(91,127,255,.3)';
+  document.getElementById('mood-label').textContent = 'MOOD: ' + mood.toUpperCase();
+}
+
+// ── HABITS ──
+function renderHabits() {
+  const el = document.getElementById('habit-list');
+  if (!el) return;
+  el.innerHTML = habits.map((h, hi) => `
+    <div class="habit-row">
+      <div class="habit-name">${h.name}</div>
+      <div class="habit-dots">${h.days.map((d,di) => `<div class="hdot ${d?'done':''}" onclick="toggleHabit(${hi},${di})"></div>`).join('')}</div>
+      <div class="h-streak">${h.streak}d</div>
+    </div>
+  `).join('');
+}
+
+function toggleHabit(hi, di) {
+  habits[hi].days[di] = habits[hi].days[di] ? 0 : 1;
+  habits[hi].streak = habits[hi].days.filter(Boolean).length;
+  renderHabits();
+}
+
+// ── CALENDAR ──
+function renderCal() {
+  document.getElementById('cal-month').textContent = calDate.toLocaleString('default',{month:'long',year:'numeric'});
+  const grid = document.getElementById('cal-days');
+  grid.innerHTML = '';
+  const first = new Date(calDate.getFullYear(), calDate.getMonth(), 1);
+  const last = new Date(calDate.getFullYear(), calDate.getMonth()+1, 0);
+  const today = new Date();
+  for (let i = first.getDay()-1; i >= 0; i--) {
+    const d = new Date(calDate.getFullYear(), calDate.getMonth(), 0-i);
+    const el = document.createElement('div'); el.className='cal-day other';
+    el.innerHTML = `<div class="cal-day-num">${d.getDate()}</div>`; grid.appendChild(el);
+  }
+  for (let d = 1; d <= last.getDate(); d++) {
+    const ds = `${calDate.getFullYear()}-${String(calDate.getMonth()+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isT = today.getDate()===d && today.getMonth()===calDate.getMonth() && today.getFullYear()===calDate.getFullYear();
+    const el = document.createElement('div'); el.className=`cal-day${isT?' today':''}`;
+    const dt = tasks.filter(t => t.deadline===ds);
+    el.innerHTML = `<div class="cal-day-num">${d}</div>${dt.map(t=>`<span class="cal-dot" style="background:${t.overdue?'var(--a3)':t.priority==='high'||t.priority==='urgent'?'var(--a4)':'var(--a1)'}"></span>`).join('')}`;
+    el.onclick = () => {
+      const p = document.getElementById('cal-selected');
+      p.innerHTML = `<div class="panel-header"><div class="panel-title">Tasks for ${ds}</div></div>` + (dt.length ? dt.map(t=>`<div class="task-row"><div class="check-btn ${t.done?'done':''}"><svg viewBox="0 0 10 10" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"><path d="M2 5l2.5 2.5 4-4"/></svg></div><div class="task-row-info"><div class="task-row-title">${t.title}</div></div></div>`).join('') : `<p style="font-size:12px;color:var(--t3)">No tasks on this date</p>`);
+    };
+    grid.appendChild(el);
+  }
+}
+
+function calMove(d) { calDate.setMonth(calDate.getMonth()+d); renderCal(); }
+
+// ── LEADERBOARD ──
+function renderLeaderboard() {
+  const el = document.getElementById('lb-list');
+  if (!el) return;
+  el.innerHTML = leaderboard.map((p,i) => `
+    <div class="leaderboard-row">
+      <div class="lb-rank" style="color:${i===0?'var(--a4)':i===1?'var(--t2)':i===2?'var(--a3)':'var(--t3)'}">${p.rank}</div>
+      <div><div class="lb-name">${p.name}</div><div class="lb-sub">${p.done} tasks done this week</div></div>
+      <div class="lb-xp">${p.xp.toLocaleString()} XP</div>
+    </div>
+  `).join('');
+}
+
+// ── CHARTS ──
+function loadCharts() {
+  const dark = !document.body.classList.contains('light');
+  const gc = dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+  const tc = dark ? '#8b90b0' : '#4a5080';
+  const opts = { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc}}}};
+
+  new Chart(document.getElementById('wChart'),{type:'bar',data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],datasets:[{data:[3,5,2,4,6,1,3],backgroundColor:'rgba(91,127,255,.72)',borderRadius:5,borderSkipped:false},{data:[4,5,4,5,7,2,4],backgroundColor:'rgba(0,201,167,.3)',borderRadius:5,borderSkipped:false}]},options:opts});
+
+  new Chart(document.getElementById('cChart'),{type:'doughnut',data:{labels:['Work','Personal','Health','Learning','Finance'],datasets:[{data:[5,2,2,2,1],backgroundColor:['#5b7fff','#00c9a7','#ff6b6b','#ffd166','#c084fc'],borderWidth:0,hoverOffset:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:tc,padding:12,font:{size:11}}}}}});
+
+  new Chart(document.getElementById('mChart'),{type:'line',data:{labels:['Oct','Nov','Dec','Jan','Feb','Mar'],datasets:[{data:[58,62,55,70,75,82],borderColor:'#5b7fff',backgroundColor:'rgba(91,127,255,.08)',tension:.4,fill:true,pointBackgroundColor:'#5b7fff',pointRadius:4,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{min:0,max:100,grid:{color:gc},ticks:{color:tc,callback:v=>v+'%'}}}}});
+}
+
+// ── CELEBRATE ──
+function celebrate() {
+  const cel = document.getElementById('cel');
+  const cf = document.getElementById('cf');
+  cf.innerHTML = '';
+  const cols = ['#5b7fff','#00c9a7','#ff6b6b','#ffd166','#c084fc'];
+  for (let i = 0; i < 28; i++) {
+    const p = document.createElement('div'); p.className = 'cf';
+    p.style.cssText = `left:${Math.random()*100}%;top:-8px;background:${cols[i%5]};--dx:${(Math.random()-.5)*220}px;animation-delay:${Math.random()*.4}s;animation-duration:${2+Math.random()}s;border-radius:${Math.random()>.5?'50%':'2px'}`;
+    cf.appendChild(p);
+  }
+  cel.classList.add('show');
+  setTimeout(() => cel.classList.remove('show'), 3200);
+}
+
+// ── TOAST ──
+function toast(msg) {
+  const c = document.getElementById('toasts');
+  const t = document.createElement('div'); t.className = 'toast';
+  t.innerHTML = `<svg viewBox="0 0 14 14" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M2 7l3.5 3.5 7-7"/></svg>${msg}`;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+// ── INIT ──
+function init() {
+  document.getElementById('date-disp').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  syncStats();
+  renderDashTasks();
+  renderCal();
+  renderHabits();
+  renderLeaderboard();
+  renderSessDots();
+}
+init();
+</script>
+</body>
+</html>
